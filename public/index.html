@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PG Finder & Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        /* Hide scrollbar for photo gallery */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Loading Spinner -->
+    <div id="loading-screen" class="fixed inset-0 bg-gray-50 z-50 flex items-center justify-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center cursor-pointer" onclick="window.setViewMode('customer')">
+                    <i class="fa-solid fa-building text-2xl text-indigo-600 mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight text-gray-900">PG<span class="text-indigo-600">Finder</span></span>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-4" id="nav-actions">
+                    <!-- Nav buttons injected here via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full" id="main-content">
+        <!-- Content injected here via JavaScript -->
+    </main>
+
+    <!-- ================= MODALS ================= -->
+    
+    <!-- Login Modal -->
+    <div id="login-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm animate-slide-up">
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">Owner Login</h2>
+            <p class="text-sm text-gray-500 mb-6">Enter your credentials to access the portal.</p>
+            <div id="login-error" class="hidden mb-4 text-sm text-red-600 bg-red-50 p-2 rounded border border-red-200">
+                Invalid credentials..😑
+            </div>
+
+            <form id="login-form">
+                <div class="space-y-4 mb-6">
+                    <input type="text" id="login-username" placeholder="Username" required
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all" />
+                    <input type="password" id="login-password" placeholder="Password" required
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all" />
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="window.closeModal('login-modal')" class="px-4 py-2 text-gray-600 hover:text-gray-900 font-medium">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PG Form Modal -->
+    <div id="pg-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-slide-up">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h3 class="text-lg font-bold text-gray-900" id="pg-modal-title">Add New Property</h3>
+                <button type="button" onclick="window.closeModal('pg-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-times-circle text-xl"></i></button>
+            </div>
+            <form id="pg-form" class="p-6 space-y-4">
+                <input type="hidden" id="pg-id" />
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">PG Name</label>
+                    <input type="text" id="pg-name" required placeholder="e.g. Sunrise Premium Living"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">WhatsApp / Contact Number</label>
+                    <input type="tel" id="pg-phone" required placeholder="e.g. 919876543210 (Include country code)"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Complete Address</label>
+                    <textarea id="pg-address" required rows="2" placeholder="Full street address and landmark"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="pg-description" required rows="3" placeholder="Describe the overall property, rules, etc."
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                </div>
+                <div class="pt-4 flex justify-end space-x-3">
+                    <button type="button" onclick="window.closeModal('pg-modal')" class="px-5 py-2.5 text-gray-600 font-medium hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm" id="pg-submit-btn">Create Property</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Room Form Modal -->
+    <div id="room-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-slide-up max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-900" id="room-modal-title">Add Room Configuration</h3>
+                <button type="button" onclick="window.closeModal('room-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-times-circle text-xl"></i></button>
+            </div>
+            
+            <form id="room-form" class="p-6 space-y-5 overflow-y-auto">
+                <input type="hidden" id="room-id" />
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Room Type</label>
+                        <select id="room-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="1BHK">1 BHK</option>
+                            <option value="2BHK">2 BHK</option>
+                            <option value="3BHK">3 BHK</option>
+                            <option value="Single Room">Single Room</option>
+                            <option value="Shared Room">Shared Room</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Monthly Rent (₹)</label>
+                        <input type="number" id="room-price" required min="0" placeholder="e.g. 15000"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Room Details & Amenities</label>
+                    <textarea id="room-details" required rows="3" placeholder="e.g. Fully furnished, AC, WiFi included..."
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Room Photos</label>
+                    
+                    <!-- Photo Grid -->
+                    <div id="room-photos-grid" class="grid grid-cols-3 gap-2 mb-3">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <div class="flex space-x-2">
+                        <input type="file" id="room-photo-upload" multiple accept="image/*" class="hidden" />
+                        <button type="button" onclick="document.getElementById('room-photo-upload').click()" id="upload-btn"
+                            class="flex-1 py-2.5 px-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-cloud-upload-alt mr-2 text-indigo-600"></i> Upload Photos
+                        </button>
+                        
+                        <button type="button" onclick="window.addPhotoUrl()"
+                            class="flex-1 py-2.5 px-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-plus mr-1 text-gray-500"></i> Add via URL
+                        </button>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500 text-center">Images are automatically compressed to save space. You can mix uploads and URLs.</p>
+                </div>
+
+                <div class="flex items-center bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <input id="room-available" type="checkbox" checked
+                        class="h-5 w-5 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer" />
+                    <label for="room-available" class="ml-3 block text-sm font-medium text-gray-900 cursor-pointer">
+                        Currently Available for Rent
+                    </label>
+                </div>
+                
+                <div class="pt-2 flex justify-end space-x-3 flex-shrink-0">
+                    <button type="button" onclick="window.closeModal('room-modal')" class="px-5 py-2.5 text-gray-600 font-medium hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+                    <button type="submit" id="room-submit-btn" class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm">
+                        Add Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // --- Configuration & Global State ---
+        const firebaseConfig = {
+        apiKey: "AIzaSyANOzXo2N60IlbKv3bc7HgMCt5Fy3U-PlQ",
+        authDomain: "pg-finder-app-6875c.firebaseapp.com",
+        projectId: "pg-finder-app-6875c",
+        storageBucket: "pg-finder-app-6875c.firebasestorage.app",
+        messagingSenderId: "227079907838",
+        appId: "1:227079907838:web:ae0343115840d90e8738af"
+        };
+
+        // Initialize Firebase
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let state = {
+            user: null,
+            pgs: [],
+            viewMode: 'customer', // customer, owner, pg-detail, room-manager, help
+            isOwnerLoggedIn: false,
+            selectedPg: null, 
+            currentRoomPhotos: [], 
+            isUploading: false
+        };
+
+        const DEFAULT_IMAGES = {
+            '1BHK': 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80',
+            '2BHK': 'https://images.unsplash.com/photo-1502672260266-1c1de2d93688?auto=format&fit=crop&w=600&q=80',
+            '3BHK': 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=600&q=80',
+            'Single Room': 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80',
+            'Shared Room': 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80',
+        };
+
+        // --- Initialization ---
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth error:", error);
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        }
+
+        onAuthStateChanged(auth, (currentUser) => {
+            state.user = currentUser;
+            if (currentUser) {
+                const pgsRef = collection(db, 'pgs');
+                onSnapshot(pgsRef, (snapshot) => {
+                    state.pgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    render();
+                }, (error) => {
+                    console.error("Firestore error:", error);
+                    document.getElementById('loading-screen').classList.add('hidden');
+                });
+            }
+        });
+
+        initAuth();
+
+        // --- Core Rendering Engine ---
+        function render() {
+            renderNav();
+            const mainContent = document.getElementById('main-content');
+            
+            if (state.viewMode === 'customer') {
+                mainContent.innerHTML = generateCustomerViewHTML();
+            } else if (state.viewMode === 'pg-detail') {
+                mainContent.innerHTML = generatePgDetailHTML();
+            } else if (state.viewMode === 'owner') {
+                mainContent.innerHTML = generateOwnerDashboardHTML();
+            } else if (state.viewMode === 'room-manager') {
+                mainContent.innerHTML = generateRoomManagerHTML();
+            } else if (state.viewMode === 'help') {
+                mainContent.innerHTML = generateHelpHTML();
+            }
+        }
+
+        function renderNav() {
+            const navActions = document.getElementById('nav-actions');
+            
+            // Base HTML always includes the Help Guide link as an internal state change
+            let navHtml = `
+                <button onclick="window.setViewMode('help')" class="flex items-center text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors sm:mr-4 mr-2">
+                    <i class="fa-solid fa-circle-question mr-1"></i> <span class="hidden sm:inline">Help Guide</span><span class="sm:hidden">Help</span>
+                </button>
+            `;
+
+            if (state.viewMode === 'owner' || state.viewMode === 'room-manager') {
+                navHtml += `
+                    <button onclick="window.handleLogout()" class="flex items-center text-sm font-medium text-gray-600 hover:text-red-600 transition-colors">
+                        <i class="fa-solid fa-sign-out-alt mr-1"></i> Exit Portal
+                    </button>
+                `;
+            } else {
+                if (state.isOwnerLoggedIn) {
+                    navHtml += `
+                        <button onclick="window.setViewMode('owner')" class="flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors">
+                            Owner Dashboard
+                        </button>
+                    `;
+                } else {
+                    navHtml += `
+                        <button onclick="window.openModal('login-modal')" class="flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
+                            <i class="fa-solid fa-sign-in-alt mr-1"></i> <span class="hidden sm:inline">Owner Login</span><span class="sm:hidden">Login</span>
+                        </button>
+                    `;
+                }
+            }
+            navActions.innerHTML = navHtml;
+        }
+
+        // --- HTML Generators ---
+        function getFirstPhoto(room) {
+            if (room.photos && room.photos.length > 0) return room.photos[0];
+            if (room.photoUrl) return room.photoUrl;
+            return DEFAULT_IMAGES[room.type] || DEFAULT_IMAGES['Single Room'];
+        }
+
+        function getRoomPhotosArray(room) {
+            if (room.photos && room.photos.length > 0) return room.photos;
+            if (room.photoUrl) return [room.photoUrl];
+            return [DEFAULT_IMAGES[room.type] || DEFAULT_IMAGES['Single Room']];
+        }
+
+        function generateCarouselHTML(photosArray, isAvailable, idPrefix) {
+            const imgHtml = `<img src="${photosArray[0]}" class="w-full h-full object-cover ${!isAvailable ? 'grayscale opacity-75' : ''}" onerror="this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'" />`;
+            const overlayHtml = !isAvailable ? `<div class="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none z-10"><span class="bg-red-600 text-white px-4 py-1.5 rounded-full font-bold shadow-lg transform -rotate-12">OCCUPIED</span></div>` : '';
+            
+            let controlsHtml = '';
+            if (photosArray.length > 1) {
+                const dataStr = encodeURIComponent(JSON.stringify(photosArray));
+                controlsHtml = `
+                    <button onclick="window.carouselPrev(event, this)" class="absolute z-20 left-2 top-1/2 -translate-y-1/2 bg-white/90 text-gray-800 rounded-full w-8 h-8 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"><i class="fa-solid fa-chevron-left text-sm"></i></button>
+                    <button onclick="window.carouselNext(event, this)" class="absolute z-20 right-2 top-1/2 -translate-y-1/2 bg-white/90 text-gray-800 rounded-full w-8 h-8 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"><i class="fa-solid fa-chevron-right text-sm"></i></button>
+                    <div class="absolute z-20 bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 carousel-indicators">
+                        ${photosArray.map((_, i) => `<div class="h-1.5 rounded-full transition-all ${i === 0 ? 'bg-white w-4 shadow-sm' : 'bg-white/60 w-1.5 shadow-sm'}"></div>`).join('')}
+                    </div>
+                `;
+                return `<div class="relative w-full h-full group bg-gray-100 carousel-container" data-photos="${dataStr}" data-current="0">${imgHtml}${overlayHtml}${controlsHtml}</div>`;
+            }
+            return `<div class="relative w-full h-full group bg-gray-100">${imgHtml}${overlayHtml}</div>`;
+        }
+
+        function generateCustomerViewHTML() {
+            if (state.pgs.length === 0) {
+                return `
+                <div class="animate-fade-in">
+                    <div class="mb-10 text-center">
+                        <h1 class="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Find Your Perfect <span class="text-indigo-600">Living Space</span></h1>
+                    </div>
+                    <div class="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+                        <i class="fa-solid fa-building text-6xl text-gray-300 mx-auto mb-4"></i>
+                        <h3 class="text-xl font-medium text-gray-900 mb-1">No PGs Available Yet</h3>
+                        <p class="text-gray-500">Owners are yet to add their properties to the platform.</p>
+                    </div>
+                </div>`;
+            }
+
+            const cards = state.pgs.map(pg => {
+                const rooms = pg.rooms || [];
+                const availableRoomsCount = rooms.filter(r => r.isAvailable).length;
+                const availableTypes = [...new Set(rooms.filter(r => r.isAvailable).map(r => r.type))];
+                const firstPhoto = rooms.length > 0 ? getFirstPhoto(rooms[0]) : 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
+                
+                let typesHtml = availableTypes.length > 0 
+                    ? availableTypes.map(t => `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-md text-xs font-medium border border-green-100">${t}</span>`).join('')
+                    : `<span class="text-sm text-red-500 font-medium">Currently Full</span>`;
+
+                return `
+                <div onclick="window.openPgDetail('${pg.id}')" class="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 cursor-pointer overflow-hidden flex flex-col h-full group">
+                    <div class="h-48 bg-gray-200 relative overflow-hidden">
+                        <img src="${firstPhoto}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-indigo-700 shadow-sm">
+                            ${availableRoomsCount} Room${availableRoomsCount !== 1 ? 's' : ''} Available
+                        </div>
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col">
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">${pg.name}</h3>
+                        <div class="flex items-start text-gray-500 mb-4 text-sm">
+                            <i class="fa-solid fa-map-marker-alt mr-2 mt-1"></i>
+                            <span class="line-clamp-2">${pg.address}</span>
+                        </div>
+                        ${pg.phone ? `
+                        <div class="mb-4">
+                            <a href="https://wa.me/${pg.phone}?text=${encodeURIComponent('Hi, I am interested in your PG: ' + pg.name)}" target="_blank" onclick="event.stopPropagation()" class="inline-flex items-center text-sm font-medium text-green-600 hover:text-green-700 transition-colors">
+                                <i class="fa-brands fa-whatsapp text-lg mr-1.5"></i> Chat on WhatsApp
+                            </a>
+                        </div>` : ''}
+                        <div class="mt-auto pt-4 border-t border-gray-100">
+                            <p class="text-xs text-gray-500 mb-2 uppercase font-semibold tracking-wider">Available Types:</p>
+                            <div class="flex flex-wrap gap-2">${typesHtml}</div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="animate-fade-in">
+                <div class="mb-10 text-center">
+                    <h1 class="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Find Your Perfect <span class="text-indigo-600">Living Space</span></h1>
+                    <p class="text-lg text-gray-600 max-w-2xl mx-auto">Browse through our verified Paying Guest accommodations. From affordable shared rooms to premium 3BHKs.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">${cards}</div>
+            </div>`;
+        }
+
+        function generatePgDetailHTML() {
+            const pg = state.selectedPg;
+            const rooms = pg.rooms || [];
+            
+            let roomsHtml = rooms.length === 0 
+                ? `<div class="text-center py-12 bg-gray-50 rounded-2xl"><p class="text-gray-500">No rooms listed for this PG yet.</p></div>`
+                : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">` + rooms.map(room => {
+                    const photosArray = getRoomPhotosArray(room);
+                    const carouselHtml = generateCarouselHTML(photosArray, room.isAvailable, `cust-room-${room.id}`);
+                    
+                    return `
+                    <div class="bg-white rounded-2xl shadow-sm border ${room.isAvailable ? 'border-gray-200' : 'border-red-100 opacity-75'} overflow-hidden flex flex-col sm:flex-row">
+                        <div class="sm:w-2/5 h-48 sm:h-auto relative overflow-hidden">${carouselHtml}</div>
+                        <div class="p-6 sm:w-3/5 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-bold border border-indigo-100">${room.type}</span>
+                                    <span class="flex items-center text-lg font-bold text-gray-900"><i class="fa-solid fa-indian-rupee-sign text-sm mr-1"></i>${room.price}<span class="text-xs text-gray-500 font-normal ml-1">/mo</span></span>
+                                </div>
+                                <p class="text-gray-600 text-sm mt-4 line-clamp-3">${room.details}</p>
+                            </div>
+                            <div class="mt-6 flex items-center">
+                                ${room.isAvailable 
+                                    ? `<span class="flex items-center text-green-600 text-sm font-medium"><i class="fa-solid fa-check-circle mr-1.5"></i> Available to book</span>` 
+                                    : `<span class="flex items-center text-red-500 text-sm font-medium"><i class="fa-solid fa-times-circle mr-1.5"></i> Currently Full</span>`
+                                }
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('') + `</div>`;
+
+            return `
+            <div class="animate-fade-in pb-12">
+                <button onclick="window.setViewMode('customer')" class="flex items-center text-indigo-600 hover:text-indigo-800 font-medium mb-6 transition-colors">
+                    <i class="fa-solid fa-chevron-left mr-2"></i> Back to listings
+                </button>
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden mb-8">
+                    <div class="p-8 md:p-10">
+                        <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">${pg.name}</h1>
+                        <div class="flex flex-wrap items-center gap-4 mb-6">
+                            <div class="flex items-center text-gray-600 text-lg"><i class="fa-solid fa-map-marker-alt mr-2 text-indigo-500"></i>${pg.address}</div>
+                            ${pg.phone ? `
+                            <a href="https://wa.me/${pg.phone}?text=${encodeURIComponent('Hi, I am interested in your PG: ' + pg.name)}" target="_blank" class="inline-flex items-center px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-bold rounded-full transition-colors shadow-sm">
+                                <i class="fa-brands fa-whatsapp text-lg mr-2"></i> Contact Owner
+                            </a>` : ''}
+                        </div>
+                        <div class="prose max-w-none text-gray-600"><p class="leading-relaxed whitespace-pre-wrap">${pg.description}</p></div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Available Rooms</h2>
+                </div>
+                ${roomsHtml}
+            </div>`;
+        }
+
+        function generateOwnerDashboardHTML() {
+            const totalPgs = state.pgs.length;
+            const totalRooms = state.pgs.reduce((acc, pg) => acc + (pg.rooms?.length || 0), 0);
+            const availableRooms = state.pgs.reduce((acc, pg) => acc + (pg.rooms?.filter(r => r.isAvailable).length || 0), 0);
+
+            let pgListHtml = state.pgs.length === 0 
+                ? `
+                <div class="p-12 text-center">
+                    <i class="fa-solid fa-building text-5xl text-gray-300 mx-auto mb-3"></i>
+                    <p class="text-gray-500 mb-4">You haven't added any properties yet.</p>
+                    <button onclick="window.openPgModal()" class="text-indigo-600 font-medium hover:underline">Add your first PG</button>
+                </div>`
+                : `<div class="divide-y divide-gray-100">` + state.pgs.map(pg => `
+                <div class="p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-gray-50 transition-colors">
+                    <div class="mb-4 md:mb-0 md:w-1/2">
+                        <h3 class="text-xl font-bold text-gray-900 mb-1">${pg.name}</h3>
+                        <p class="text-sm text-gray-500 flex items-center mb-2"><i class="fa-solid fa-map-marker-alt mr-2"></i>${pg.address}</p>
+                        <div class="flex space-x-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-800 border border-blue-100">${pg.rooms?.length || 0} Rooms</span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-800 border border-green-100">${pg.rooms?.filter(r => r.isAvailable).length || 0} Available</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="window.openRoomManager('${pg.id}')" class="px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-sm font-medium transition-colors flex items-center">
+                            <i class="fa-solid fa-bed mr-2"></i> Manage Rooms
+                        </button>
+                        <button onclick="window.openPgModal('${pg.id}')" class="p-2 text-gray-400 hover:text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="window.deletePg('${pg.id}')" class="p-2 text-red-400 hover:text-red-600 bg-white border border-gray-200 rounded-lg hover:bg-red-50 transition-colors"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`).join('') + `</div>`;
+
+            return `
+            <div class="animate-fade-in">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900">Owner Dashboard</h1>
+                        <p class="text-gray-500 mt-1">Manage your properties and rooms.</p>
+                    </div>
+                    <button onclick="window.openPgModal()" class="flex items-center justify-center px-5 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium shadow-sm">
+                        <i class="fa-solid fa-plus mr-2"></i> Add New PG
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center">
+                        <div class="bg-indigo-50 p-4 rounded-xl mr-4"><i class="fa-solid fa-building text-2xl text-indigo-600"></i></div>
+                        <div><p class="text-sm text-gray-500 font-medium">Total PGs</p><p class="text-3xl font-bold text-gray-900">${totalPgs}</p></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center">
+                        <div class="bg-blue-50 p-4 rounded-xl mr-4"><i class="fa-solid fa-bed text-2xl text-blue-600"></i></div>
+                        <div><p class="text-sm text-gray-500 font-medium">Total Rooms</p><p class="text-3xl font-bold text-gray-900">${totalRooms}</p></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center">
+                        <div class="bg-green-50 p-4 rounded-xl mr-4"><i class="fa-solid fa-check-circle text-2xl text-green-600"></i></div>
+                        <div><p class="text-sm text-gray-500 font-medium">Available Rooms</p><p class="text-3xl font-bold text-gray-900">${availableRooms}</p></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-gray-200 bg-gray-50/50">
+                        <h2 class="text-lg font-bold text-gray-900">Your Properties</h2>
+                    </div>
+                    ${pgListHtml}
+                </div>
+            </div>`;
+        }
+
+        function generateRoomManagerHTML() {
+            const pg = state.selectedPg;
+            const rooms = pg.rooms || [];
+
+            let roomsHtml = rooms.length === 0
+                ? `
+                <div class="bg-white rounded-2xl border border-dashed border-gray-300 p-12 text-center">
+                    <i class="fa-solid fa-bed text-5xl text-gray-300 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-medium text-gray-900 mb-2">No rooms configured</h3>
+                    <p class="text-gray-500 mb-6 max-w-md mx-auto">Add room details like 1BHK, 2BHK, pricing, and photos so customers can see what's available.</p>
+                    <button onclick="window.openRoomModal()" class="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium">Add First Room</button>
+                </div>`
+                : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">` + rooms.map(room => {
+                    const photosArray = getRoomPhotosArray(room);
+                    const carouselHtml = generateCarouselHTML(photosArray, room.isAvailable, `mgr-room-${room.id}`);
+                    
+                    return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                        <div class="h-40 relative group overflow-hidden">
+                            ${carouselHtml}
+                            <button onclick="window.toggleRoomAvailability(event, '${pg.id}', '${room.id}', ${room.isAvailable})" class="absolute z-30 top-3 right-3 px-3 py-1 rounded-full text-xs font-bold shadow-md backdrop-blur-md transition-colors ${room.isAvailable ? 'bg-green-500/90 text-white hover:bg-red-500/90' : 'bg-red-500/90 text-white hover:bg-green-500/90'}" title="Click to toggle availability">
+                                ${room.isAvailable ? 'Available (Mark Full)' : 'Full (Mark Available)'}
+                            </button>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-lg font-bold text-gray-900">${room.type}</span>
+                                <span class="font-semibold text-gray-700 flex items-center"><i class="fa-solid fa-indian-rupee-sign text-sm mr-1"></i>${room.price}</span>
+                            </div>
+                            <p class="text-sm text-gray-500 mb-4 line-clamp-2 flex-1">${room.details}</p>
+                            <div class="flex space-x-2 pt-4 border-t border-gray-100">
+                                <button onclick="window.openRoomModal('${room.id}')" class="flex-1 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg text-sm font-medium transition-colors flex items-center justify-center"><i class="fa-solid fa-pen mr-2"></i> Edit</button>
+                                <button onclick="window.deleteRoom('${pg.id}', '${room.id}')" class="flex-1 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-sm font-medium transition-colors flex items-center justify-center"><i class="fa-solid fa-trash mr-2"></i> Delete</button>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('') + `</div>`;
+
+            return `
+            <div class="animate-fade-in">
+                <button onclick="window.setViewMode('owner')" class="flex items-center text-gray-500 hover:text-gray-800 font-medium mb-6 transition-colors">
+                    <i class="fa-solid fa-chevron-left mr-2"></i> Back to Dashboard
+                </button>
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-gray-200 gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900">Manage Rooms</h2>
+                        <p class="text-indigo-600 font-medium mt-1 flex items-center"><i class="fa-solid fa-building mr-2"></i> ${pg.name}</p>
+                    </div>
+                    <button onclick="window.openRoomModal()" class="flex items-center justify-center px-5 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium shadow-sm">
+                        <i class="fa-solid fa-plus mr-2"></i> Add Room Option
+                    </button>
+                </div>
+                ${roomsHtml}
+            </div>`;
+        }
+
+        function generateHelpHTML() {
+            return `
+            <div class="animate-fade-in max-w-4xl mx-auto">
+                <button onclick="window.setViewMode('customer')" class="flex items-center text-indigo-600 hover:text-indigo-800 font-medium mb-6 transition-colors">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to App
+                </button>
+                
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">How to use <span class="text-indigo-600">PG Finder</span></h1>
+                    <p class="text-lg text-gray-600 max-w-2xl mx-auto">Everything you need to know about finding the perfect room or managing your PG listings on our platform.</p>
+                </div>
+
+                <!-- Customer Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-8">
+                    <div class="bg-blue-50 border-b border-blue-100 px-8 py-5 flex items-center">
+                        <div class="bg-blue-100 p-3 rounded-full mr-4">
+                            <i class="fa-solid fa-user-check text-blue-600 text-xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-900">For Customers (Booking a PG)</h2>
+                    </div>
+                    <div class="p-8">
+                        <p class="text-gray-600 mb-6">As a customer, you do not need to create an account or log in to browse available properties. Our platform is completely open for you to find your next home.</p>
+                        
+                        <ol class="space-y-6">
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">1</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Browse Properties</h3>
+                                    <p class="text-gray-600 mt-1">Scroll through the homepage to see all available PGs. Each card shows you the property name, location, and the types of rooms (e.g., 1BHK, Shared) they currently have available.</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">2</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">View Room Details</h3>
+                                    <p class="text-gray-600 mt-1">Click on any PG card to open its detailed page. Here, you can see all the specific rooms inside that PG. You can view photos using the image slider, check the monthly rent, and read the amenities provided (AC, WiFi, etc.).</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">3</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Contact the Owner to Book</h3>
+                                    <p class="text-gray-600 mt-1">If you find a room you like, click the green <strong>"Contact Owner"</strong> or <strong>"Chat on WhatsApp"</strong> button. This will automatically open WhatsApp with a pre-written message so you can chat directly with the owner to arrange a visit or finalize the booking.</p>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Owner Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="bg-indigo-50 border-b border-indigo-100 px-8 py-5 flex items-center">
+                        <div class="bg-indigo-100 p-3 rounded-full mr-4">
+                            <i class="fa-solid fa-user-tie text-indigo-600 text-xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-900">For PG Owners (Managing Listings)</h2>
+                    </div>
+                    <div class="p-8">
+                        <p class="text-gray-600 mb-6">Owners have access to a dedicated dashboard to create properties, add specific rooms, and toggle room availability in real-time.</p>
+
+                        <ol class="space-y-6">
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">1</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Log In to the Dashboard</h3>
+                                    <p class="text-gray-600 mt-1">Click the <strong>"Owner Login"</strong> button on the top right of the homepage. Use the demo credentials (Username: <code>owner</code>, Password: <code>password123</code>) to access your secure portal.</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">2</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Add Your Property Details</h3>
+                                    <p class="text-gray-600 mt-1">Click <strong>"Add New PG"</strong>. Fill in the name of your building, your WhatsApp contact number (critical for customers to reach you), the full address, and a brief description of the rules or food services.</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">3</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Configure Your Rooms</h3>
+                                    <p class="text-gray-600 mt-1">Once the PG is created, click <strong>"Manage Rooms"</strong>. Here you can add specific units (e.g., a 1BHK on the first floor, or a shared room on the second floor). Set the price and detail the amenities.</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">4</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Upload Photos</h3>
+                                    <p class="text-gray-600 mt-1">While adding a room, use the <strong>"Upload Photos"</strong> button to pick images from your phone/computer. Our system automatically compresses them so they load fast. You can also paste image links from the web.</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">5</span>
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Manage Availability</h3>
+                                    <p class="text-gray-600 mt-1">When someone moves in, simply go to "Manage Rooms" and click the green <strong>"Available"</strong> badge on the room's photo. It will instantly turn red and say <strong>"Full"</strong>, hiding it from new customers. Click it again when the room is vacated.</p>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // --- Window Exported Functions for UI Interaction ---
+        window.setViewMode = (mode) => {
+            state.viewMode = mode;
+            if (mode === 'customer' || mode === 'owner') state.selectedPg = null;
+            render();
+            window.scrollTo(0, 0); // Scroll to top on view change
+        };
+
+        window.openModal = (id) => {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = (id) => {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        window.handleLogout = () => {
+            state.isOwnerLoggedIn = false;
+            window.setViewMode('customer');
+        };
+
+        window.openPgDetail = (pgId) => {
+            state.selectedPg = state.pgs.find(p => p.id === pgId);
+            window.setViewMode('pg-detail');
+        };
+
+        window.openRoomManager = (pgId) => {
+            state.selectedPg = state.pgs.find(p => p.id === pgId);
+            window.setViewMode('room-manager');
+        };
+
+        // --- PG Form Logic ---
+        window.openPgModal = (pgId = null) => {
+            const form = document.getElementById('pg-form');
+            form.reset();
+            if (pgId) {
+                const pg = state.pgs.find(p => p.id === pgId);
+                document.getElementById('pg-id').value = pg.id;
+                document.getElementById('pg-name').value = pg.name;
+                document.getElementById('pg-phone').value = pg.phone || '';
+                document.getElementById('pg-address').value = pg.address;
+                document.getElementById('pg-description').value = pg.description;
+                document.getElementById('pg-modal-title').innerText = 'Edit Property';
+                document.getElementById('pg-submit-btn').innerText = 'Save Changes';
+            } else {
+                document.getElementById('pg-id').value = '';
+                document.getElementById('pg-phone').value = '';
+                document.getElementById('pg-modal-title').innerText = 'Add New Property';
+                document.getElementById('pg-submit-btn').innerText = 'Create Property';
+            }
+            window.openModal('pg-modal');
+        };
+
+        window.deletePg = async (id) => {
+            if (confirm("Are you sure you want to delete this entire PG and all its rooms?")) {
+                try {
+                    await deleteDoc(doc(db, 'pgs', id));
+                } catch (e) { console.error("Error deleting", e); }
+            }
+        };
+
+        // --- Room Form Logic & Photos ---
+        window.openRoomModal = (roomId = null) => {
+            const form = document.getElementById('room-form');
+            form.reset();
+            state.currentRoomPhotos = [];
+
+            if (roomId) {
+                const room = state.selectedPg.rooms.find(r => r.id === roomId);
+                document.getElementById('room-id').value = room.id;
+                document.getElementById('room-type').value = room.type;
+                document.getElementById('room-price').value = room.price;
+                document.getElementById('room-details').value = room.details;
+                document.getElementById('room-available').checked = room.isAvailable;
+                document.getElementById('room-modal-title').innerText = 'Edit Room';
+                document.getElementById('room-submit-btn').innerText = 'Update Room';
+                state.currentRoomPhotos = getRoomPhotosArray(room).filter(p => !p.includes('images.unsplash.com')); 
+            } else {
+                document.getElementById('room-id').value = '';
+                document.getElementById('room-modal-title').innerText = 'Add Room Configuration';
+                document.getElementById('room-submit-btn').innerText = 'Add Room';
+            }
+            
+            window.renderPhotoGrid();
+            window.openModal('room-modal');
+        };
+
+        window.renderPhotoGrid = () => {
+            const grid = document.getElementById('room-photos-grid');
+            let html = '';
+            
+            state.currentRoomPhotos.forEach((photo, index) => {
+                html += `
+                <div class="relative h-24 rounded-lg overflow-hidden border border-gray-200 group">
+                    <img src="${photo}" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <button type="button" onclick="window.removePhoto(${index})" class="bg-red-500 text-white rounded-full w-8 h-8 flex items-center justify-center shadow-md hover:bg-red-600 transition-colors">
+                            <i class="fa-solid fa-trash text-sm"></i>
+                        </button>
+                    </div>
+                </div>`;
+            });
+
+            const emptySlotsCount = Math.max(0, 3 - state.currentRoomPhotos.length);
+            for (let i = 0; i < emptySlotsCount; i++) {
+                html += `
+                <div class="h-24 rounded-lg border-2 border-dashed border-gray-200 flex items-center justify-center bg-gray-50 text-gray-400">
+                    <i class="fa-solid fa-image text-2xl opacity-40"></i>
+                </div>`;
+            }
+            grid.innerHTML = html;
+        };
+
+        window.removePhoto = (index) => {
+            state.currentRoomPhotos.splice(index, 1);
+            window.renderPhotoGrid();
+        };
+
+        window.addPhotoUrl = () => {
+            const url = prompt("Enter image URL:");
+            if (url && url.trim() !== '') {
+                state.currentRoomPhotos.push(url.trim());
+                window.renderPhotoGrid();
+            }
+        };
+
+        window.deleteRoom = async (pgId, roomId) => {
+            if (confirm("Delete this room?")) {
+                try {
+                    const pgRef = doc(db, 'pgs', pgId);
+                    const updatedRooms = state.selectedPg.rooms.filter(r => r.id !== roomId);
+                    await updateDoc(pgRef, { rooms: updatedRooms });
+                } catch (e) { console.error("Error deleting room", e); }
+            }
+        };
+
+        window.toggleRoomAvailability = async (event, pgId, roomId, currentStatus) => {
+            event.stopPropagation();
+            try {
+                const pgRef = doc(db, 'pgs', pgId);
+                const updatedRooms = state.selectedPg.rooms.map(r => r.id === roomId ? { ...r, isAvailable: !currentStatus } : r);
+                await updateDoc(pgRef, { rooms: updatedRooms });
+            } catch (e) { console.error("Error toggling room", e); }
+        };
+
+        // --- Client-side Image Compression ---
+        const compressImage = (file) => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800;
+                        const MAX_HEIGHT = 800;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+                        } else {
+                            if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                    img.onerror = reject;
+                };
+                reader.onerror = reject;
+            });
+        };
+
+        // --- Event Listeners ---
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value;
+            const p = document.getElementById('login-password').value;
+            if (u === 'owner' && p === 'password123') {
+                state.isOwnerLoggedIn = true;
+                window.closeModal('login-modal');
+                document.getElementById('login-error').classList.add('hidden');
+                window.setViewMode('owner');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('pg-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('pg-id').value;
+            const data = {
+                name: document.getElementById('pg-name').value,
+                phone: document.getElementById('pg-phone').value,
+                address: document.getElementById('pg-address').value,
+                description: document.getElementById('pg-description').value
+            };
+
+            try {
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'pgs', id), data);
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'users', state.user.uid, 'pgs'), { ...data, rooms: [], createdAt: new Date().toISOString() });
+                }
+                window.closeModal('pg-modal');
+            } catch (err) { console.error(err); }
+        });
+
+        document.getElementById('room-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const roomId = document.getElementById('room-id').value;
+            const roomData = {
+                type: document.getElementById('room-type').value,
+                price: Number(document.getElementById('room-price').value),
+                details: document.getElementById('room-details').value,
+                isAvailable: document.getElementById('room-available').checked,
+                photos: state.currentRoomPhotos
+            };
+
+            try {
+                const pgRef = doc(db, 'artifacts', appId, 'users', state.user.uid, 'pgs', state.selectedPg.id);
+                let updatedRooms = state.selectedPg.rooms || [];
+                
+                if (roomId) {
+                    updatedRooms = updatedRooms.map(r => r.id === roomId ? { ...r, ...roomData } : r);
+                } else {
+                    updatedRooms.push({ id: crypto.randomUUID(), ...roomData });
+                }
+                
+                await updateDoc(pgRef, { rooms: updatedRooms });
+                window.closeModal('room-modal');
+            } catch (err) { console.error(err); }
+        });
+
+        document.getElementById('room-photo-upload').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+            
+            const btn = document.getElementById('upload-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing...`;
+
+            try {
+                const compressedPhotos = await Promise.all(files.map(compressImage));
+                state.currentRoomPhotos = [...state.currentRoomPhotos, ...compressedPhotos];
+                window.renderPhotoGrid();
+            } catch (err) {
+                console.error(err);
+                alert("Failed to process images.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cloud-upload-alt mr-2 text-indigo-600"></i> Upload Photos`;
+                e.target.value = '';
+            }
+        });
+
+        // --- Carousel Navigation Logic ---
+        window.carouselNext = (e, btnElement) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateCarousel(btnElement, 1);
+        };
+
+        window.carouselPrev = (e, btnElement) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateCarousel(btnElement, -1);
+        };
+
+        function updateCarousel(btnElement, direction) {
+            const container = btnElement.closest('.carousel-container');
+            const photos = JSON.parse(decodeURIComponent(container.getAttribute('data-photos')));
+            let current = parseInt(container.getAttribute('data-current'));
+            
+            current = (current + direction + photos.length) % photos.length;
+            container.setAttribute('data-current', current);
+            
+            const img = container.querySelector('img');
+            img.src = photos[current];
+            
+            const indicators = container.querySelectorAll('.carousel-indicators div');
+            indicators.forEach((ind, i) => {
+                if (i === current) {
+                    ind.className = 'h-1.5 rounded-full transition-all bg-white w-4 shadow-sm';
+                } else {
+                    ind.className = 'h-1.5 rounded-full transition-all bg-white/60 w-1.5 shadow-sm';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

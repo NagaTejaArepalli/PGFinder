@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Guide - PG Finder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-building text-2xl text-indigo-600 mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight text-gray-900">PG<span class="text-indigo-600">Finder</span> <span class="text-gray-400 font-normal ml-2">| Help Center</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="#" onclick="window.history.back(); return false;" class="flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to App
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-1 w-full animate-fade-in">
+        
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">How to use <span class="text-indigo-600">PG Finder</span></h1>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto">Everything you need to know about finding the perfect room or managing your PG listings on our platform.</p>
+        </div>
+
+        <!-- Customer Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-8">
+            <div class="bg-blue-50 border-b border-blue-100 px-8 py-5 flex items-center">
+                <div class="bg-blue-100 p-3 rounded-full mr-4">
+                    <i class="fa-solid fa-user-check text-blue-600 text-xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">For Customers (Booking a PG)</h2>
+            </div>
+            <div class="p-8">
+                <p class="text-gray-600 mb-6">As a customer, you do not need to create an account or log in to browse available properties. Our platform is completely open for you to find your next home.</p>
+                
+                <ol class="space-y-6">
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">1</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Browse Properties</h3>
+                            <p class="text-gray-600 mt-1">Scroll through the homepage to see all available PGs. Each card shows you the property name, location, and the types of rooms (e.g., 1BHK, Shared) they currently have available.</p>
+                        </div>
+                    </li>
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">2</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">View Room Details</h3>
+                            <p class="text-gray-600 mt-1">Click on any PG card to open its detailed page. Here, you can see all the specific rooms inside that PG. You can view photos using the image slider, check the monthly rent, and read the amenities provided (AC, WiFi, etc.).</p>
+                        </div>
+                    </li>
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">3</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Contact the Owner to Book</h3>
+                            <p class="text-gray-600 mt-1">If you find a room you like, click the green <strong>"Contact Owner"</strong> or <strong>"Chat on WhatsApp"</strong> button. This will automatically open WhatsApp with a pre-written message so you can chat directly with the owner to arrange a visit or finalize the booking.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Owner Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-indigo-50 border-b border-indigo-100 px-8 py-5 flex items-center">
+                <div class="bg-indigo-100 p-3 rounded-full mr-4">
+                    <i class="fa-solid fa-user-tie text-indigo-600 text-xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">For PG Owners (Managing Listings)</h2>
+            </div>
+            <div class="p-8">
+                <p class="text-gray-600 mb-6">Owners have access to a dedicated dashboard to create properties, add specific rooms, and toggle room availability in real-time.</p>
+
+                <ol class="space-y-6">
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">1</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Log In to the Dashboard</h3>
+                            <p class="text-gray-600 mt-1">Click the <strong>"Owner Login"</strong> button on the top right of the homepage. Use the demo credentials (Username: <code>owner</code>, Password: <code>password123</code>) to access your secure portal.</p>
+                        </div>
+                    </li>
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">2</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Add Your Property Details</h3>
+                            <p class="text-gray-600 mt-1">Click <strong>"Add New PG"</strong>. Fill in the name of your building, your WhatsApp contact number (critical for customers to reach you), the full address, and a brief description of the rules or food services.</p>
+                        </div>
+                    </li>
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">3</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Configure Your Rooms</h3>
+                            <p class="text-gray-600 mt-1">Once the PG is created, click <strong>"Manage Rooms"</strong>. Here you can add specific units (e.g., a 1BHK on the first floor, or a shared room on the second floor). Set the price and detail the amenities.</p>
+                        </div>
+                    </li>
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">4</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Upload Photos</h3>
+                            <p class="text-gray-600 mt-1">While adding a room, use the <strong>"Upload Photos"</strong> button to pick images from your phone/computer. Our system automatically compresses them so they load fast. You can also paste image links from the web.</p>
+                        </div>
+                    </li>
+                    <li class="flex">
+                        <span class="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm mr-4 mt-1">5</span>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Manage Availability</h3>
+                            <p class="text-gray-600 mt-1">When someone moves in, simply go to "Manage Rooms" and click the green <strong>"Available"</strong> badge on the room's photo. It will instantly turn red and say <strong>"Full"</strong>, hiding it from new customers. Click it again when the room is vacated.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>
